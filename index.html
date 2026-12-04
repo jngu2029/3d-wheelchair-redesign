@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Interactive 3D concept model of a fully manual wheelchair whose seat slides out so the user can transfer to a sofa or bed without standing.">
+<style>:root{color-scheme:light}body{margin:0}img{max-width:100%}</style>
+<title>Slide-Transfer Wheelchair 3D</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: viewer first (tabs: explore / demo / fold), then part details beside the parts list, then steps, changes and specs */
+:root{
+  --bg:#F4F6F5; --paper:#FFFFFF; --fg:#1B2329; --muted:#5B6670; --line:#D3D9DC;
+  --accent:#2F6FD6; --accent-soft:#DCE7FA; --warn:#C9541C; --ok:#2E8B57;
+  --stage:#E6EAEC; --floor:#D5DBDE; --grid:#B9C2C7; --cap:rgba(255,255,255,.92);
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"IBM Plex Sans","Segoe UI",Arial,sans-serif;
+  --mono:"IBM Plex Mono",Consolas,"Courier New",monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11161A; --paper:#182026; --fg:#E6EAED; --muted:#9AA6AF; --line:#2F3A43;
+  --accent:#78A9F2; --accent-soft:#1E3150; --warn:#F08A55; --ok:#5CC48A;
+  --stage:#1A2229; --floor:#232D35; --grid:#3A4752; --cap:rgba(24,32,38,.92); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161A; --paper:#182026; --fg:#E6EAED; --muted:#9AA6AF; --line:#2F3A43;
+  --accent:#78A9F2; --accent-soft:#1E3150; --warn:#F08A55; --ok:#5CC48A;
+  --stage:#1A2229; --floor:#232D35; --grid:#3A4752; --cap:rgba(24,32,38,.92); color-scheme:dark}
+
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px;display:flex;flex-direction:column;gap:36px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(1.9rem,4.6vw,2.8rem);font-weight:800;letter-spacing:-.01em}
+h2{font-size:1.35rem;font-weight:800}
+p{margin:0;max-width:70ch}
+.eyebrow{font-family:var(--mono);font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:10px}
+.lede{color:var(--muted);font-size:1.06rem}
+section{display:flex;flex-direction:column;gap:14px}
+
+.viewer{background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{font:500 .92rem var(--body);color:var(--muted);background:none;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected="true"]{background:var(--accent-soft);color:var(--fg)}
+.tabs button:focus-visible,.btn:focus-visible,.tag:focus-visible,.plist button:focus-visible,.steps button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.stage{position:relative;aspect-ratio:16/9;max-height:70vh;min-height:340px;width:100%;background:var(--stage);max-width:100%}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;pointer-events:auto;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:2px solid var(--paper);background:var(--fg);color:var(--paper);font:500 11px var(--mono);display:grid;place-items:center;cursor:pointer;padding:0;font-variant-numeric:tabular-nums}
+.tag.sel{background:var(--accent);transform:scale(1.18)}
+.caption{position:absolute;left:12px;right:12px;bottom:12px;background:var(--cap);border:1px solid var(--line);border-radius:8px;padding:10px 14px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.caption .n{font:500 .74rem var(--mono);color:var(--accent);letter-spacing:.06em;white-space:nowrap}
+.caption .c{font-weight:500}
+.hint{position:absolute;top:10px;left:12px;font:400 .74rem var(--mono);color:var(--muted);background:var(--cap);border-radius:6px;padding:4px 8px;pointer-events:none}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font:400 .9rem var(--mono);color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px;border-top:1px solid var(--line)}
+.controls label{font-size:.88rem;color:var(--muted)}
+.controls input[type=range]{flex:1 1 160px;min-width:0;accent-color:var(--accent)}
+.btn{font:500 .9rem var(--body);color:var(--fg);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--paper);min-width:84px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font:500 .86rem var(--body);background:var(--paper);color:var(--muted);border:0;padding:7px 11px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--fg)}
+.chk{display:inline-flex;gap:6px;align-items:center}
+.time{font:400 .82rem var(--mono);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.two{display:grid;grid-template-columns:1fr;gap:18px}
+@media (min-width:860px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
+.info{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0;align-self:start}
+.info-head{display:flex;gap:12px;align-items:center}
+.pill{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--paper);font:500 .8rem var(--mono)}
+.grp{font:400 .74rem var(--mono);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.info dl{margin:0;display:flex;flex-direction:column;gap:10px}
+.info dt{font:500 .72rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.info dd{margin:2px 0 0}
+.info dd.self{border-left:3px solid var(--ok);padding-left:10px}
+.info dd.spec{font:400 .86rem var(--mono);color:var(--muted)}
+.plist{display:flex;flex-direction:column;gap:14px;min-width:0}
+.plist h3{font:500 .72rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.plist .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
+.plist button{display:flex;gap:8px;align-items:center;text-align:left;font:400 .9rem var(--body);color:var(--fg);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:6px 8px;cursor:pointer}
+.plist button .k{flex:none;width:22px;height:22px;border-radius:50%;background:var(--fg);color:var(--paper);display:grid;place-items:center;font:500 .7rem var(--mono)}
+.plist button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.plist button[aria-pressed="true"] .k{background:var(--accent)}
+
+ol.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+.steps button{width:100%;display:flex;gap:10px;align-items:baseline;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:400 .9rem var(--body);color:var(--fg);cursor:pointer}
+.steps button .k{font:500 .74rem var(--mono);color:var(--muted);min-width:1.6em;font-variant-numeric:tabular-nums}
+.steps button.on{border-color:var(--accent);background:var(--accent-soft)}
+ul.changes{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px;max-width:80ch}
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+table{border-collapse:collapse;width:100%;min-width:520px}
+th,td{text-align:left;padding:9px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font:500 .72rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+td.v{font-family:var(--mono);font-size:.9rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fine{font-size:.88rem;color:var(--muted)}
+@media (prefers-reduced-motion: reduce){.tag.sel{transform:none}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="eyebrow">3D concept model · rev B · fully manual</span>
+  <h1>Slide-Transfer Wheelchair</h1>
+  <p class="lede">Turn the model, pull it apart, and tap any part to see what it does and how the user works it alone. The transfer demo plays like a short video: one person, no helper, from the chair to the sofa and back. Nothing on this chair is electric.</p>
+</header>
+
+<section class="viewer" aria-label="3D model viewer">
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-explore" data-mode="explore" aria-selected="true">Explore parts</button>
+    <button role="tab" id="tab-demo" data-mode="demo" aria-selected="false">Watch the transfer</button>
+    <button role="tab" id="tab-fold" data-mode="fold" aria-selected="false">Fold for the car</button>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="c" aria-label="3D wheelchair model. Drag to turn it, scroll or pinch to zoom, tap a part to select it."></canvas>
+    <div class="tags" id="tags"></div>
+    <div class="hint" id="hint">Drag to turn · scroll or pinch to zoom · tap a part</div>
+    <div class="caption" id="caption" hidden><span class="n" id="cap-n"></span><span class="c" id="cap-c"></span></div>
+    <div class="loading" id="loading">Loading the 3D model…</div>
+  </div>
+  <div class="controls" id="ctl-explore">
+    <label for="explode">Explode</label>
+    <input type="range" id="explode" min="0" max="1" step="0.01" value="0">
+    <button class="btn" id="btn-explode">Pull apart</button>
+    <div class="seg" role="group" aria-label="Seat position">
+      <button id="pose-drive" aria-pressed="true">Driving</button>
+      <button id="pose-transfer" aria-pressed="false">Ready to transfer</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="show-tags" checked> Number tags</label>
+    <button class="btn" id="btn-reset">Reset view</button>
+  </div>
+  <div class="controls" id="ctl-play" hidden>
+    <button class="btn primary" id="btn-play">Play</button>
+    <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Position in the demo">
+    <span class="time" id="time">0:00 / 0:00</span>
+    <button class="btn" id="btn-reset2">Reset view</button>
+  </div>
+</section>
+
+<section class="two">
+  <aside class="info" id="info" aria-live="polite"></aside>
+  <div class="plist" id="plist"></div>
+</section>
+
+<section>
+  <h2>The transfer, step by step</h2>
+  <p class="fine">Tap a step to jump to it in the demo.</p>
+  <ol class="steps" id="steps"></ol>
+</section>
+
+<section>
+  <h2>What changed from the 2D drawings</h2>
+  <ul class="changes">
+    <li><strong>Twin-leg support stand instead of one leg.</strong> The forward slide moves the user's weight toward the front casters, and the side slide moves it past the wheels. Legs at both front corners of the seat cover both directions.</li>
+    <li><strong>The side guard is the transfer board.</strong> Upright, it keeps hips and clothes off the wheel. Flipped down, it bridges to the sofa. One part, nothing extra to carry.</li>
+    <li><strong>Forward slide is 26 cm.</strong> The axle sits 5 cm behind the seat, so the seat clears the 24 in wheel sooner.</li>
+    <li><strong>Corrected sizes:</strong> 46 cm (18 in) seat, 8 in casters, armrests 23 cm above the seat.</li>
+    <li><strong>All mechanical.</strong> Levers, cables, springs and pins. Every control is reachable from the seat, so the user needs no helper.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Key numbers</h2>
+  <div class="tablebox"><table>
+    <thead><tr><th>Item</th><th>Value</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td>Seat width × depth</td><td class="v">46 × 43 cm</td><td>18 in seat, the most common adult size</td></tr>
+      <tr><td>Seat height</td><td class="v">46–56 cm</td><td>51 cm normal; gas spring adjusts it by hand</td></tr>
+      <tr><td>Rear wheels / casters</td><td class="v">24 in / 8 in</td><td>Quick-release rear wheels</td></tr>
+      <tr><td>Overall width × length</td><td class="v">68 × 100 cm</td><td>Fits a standard 76 cm (30 in) doorway</td></tr>
+      <tr><td>Seat travel</td><td class="v">26 cm fwd + 35 cm side</td><td>Detent every 5 cm</td></tr>
+      <tr><td>Force to slide the seat</td><td class="v">≈ 25–40 N</td><td>About 2.5–4 kg of push, with the user on it</td></tr>
+      <tr><td>User weight rating (target)</td><td class="v">136 kg (300 lb)</td><td>Must be proven by ISO 7176-8 strength tests</td></tr>
+      <tr><td>Chair weight (estimate)</td><td class="v">≈ 17 kg</td><td>Frame 9 kg + seat module 5 kg + wheels 2 × 1.3 kg, lifted separately</td></tr>
+    </tbody>
+  </table></div>
+  <p class="fine">Concept model for discussion. The shapes are simplified and the figures are design targets, not test results. Stability (ISO 7176-1) and strength (ISO 7176-8) testing come before any prototype is used by a person.</p>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ===== parts.js: what each part is, how it works, how the user works it alone ===== */
+const PARTS = [
+  {id:'frame', n:1, group:'Chassis', name:'Rigid frame',
+   what:'Welded aluminium side frames joined by three crossbars. It is rigid rather than an X-brace folding frame, because the sliding seat needs a base that does not flex.',
+   how:'Carries the seat lift, casters, axle plates, armrests and backrest. Everything that moves during a transfer rides on top of it.',
+   self:'Nothing to operate. For the car, the backrest folds and the seat module and wheels lift off (see "Fold for the car").',
+   spec:'7005 aluminium · about 9 kg with backrest and armrests'},
+  {id:'wheels', n:2, group:'Chassis', name:'Quick-release rear wheels',
+   what:'24 in (61 cm) wheels with hand rims and push-button axles.',
+   how:'The user drives by pushing the hand rims. Pressing the button in the hub frees the axle so the wheel slides straight off.',
+   self:'From the car seat: press the hub button and pull. To refit, push the axle in until it clicks. No tools.',
+   spec:'24 × 1 in tyres · about 1.3 kg each'},
+  {id:'axle', n:3, group:'Chassis', name:'Adjustable axle plates',
+   what:'Plates with a row of holes that set where the rear axle sits.',
+   how:'The axle is set 5 cm behind the back edge of the seat. The seat then only has to slide 26 cm forward to clear the wheel instead of about 31 cm.',
+   self:'Set once when the chair is fitted, with one wrench.',
+   spec:'5 positions, 3 cm apart'},
+  {id:'casters', n:4, group:'Chassis', name:'Front casters (8 in)',
+   what:'Swivelling front wheels.',
+   how:'They set the front edge of the chair\'s footprint. The 8 in size rolls over door sills and rug edges.',
+   self:'Nothing to operate.',
+   spec:'8 in (20 cm) polyurethane'},
+  {id:'antitip', n:5, group:'Chassis', name:'Anti-tip bars',
+   what:'Two small wheels behind the frame, a few centimetres off the floor.',
+   how:'Stop the chair going over backwards on a slope or when the user leans back hard.',
+   self:'They flip up by hand for kerbs, the same as on a standard chair.'},
+  {id:'brakes', n:6, group:'Safety', name:'Wheel locks (interlocked)',
+   what:'Push-to-lock levers that clamp each rear tyre.',
+   how:'Besides stopping the wheel, each lever pulls a steel cable to the interlock. The seat cannot be released until both are on.',
+   self:'Push each lever forward with the hand on that side. The long lever tips are easy to reach from the seat.'},
+  {id:'backrest', n:7, group:'Comfort', name:'Fold-down backrest',
+   what:'Padded back mounted on the frame, not on the sliding seat.',
+   how:'Stays put while the seat slides out from under the user. The user sits upright on the moving seat and holds the grab rail. For transport, a spring pin lets it fold flat.',
+   self:'Pull the strap on the left side and push the back forward. Lift it to re-lock; it snaps in on its own.'},
+  {id:'armL', n:8, group:'Comfort', name:'Left armrest with grab rail',
+   what:'Fixed armrest on the side away from the transfer, with a looped rail on top.',
+   how:'The solid point the user pushes against to move the seat out, and pulls to bring it home.',
+   self:'Used by hand in every slide.'},
+  {id:'armR', n:9, group:'Comfort', name:'Flip-back armrest (right)',
+   what:'Armrest on the transfer side, hinged at its back post.',
+   how:'Flips up and back to stand beside the backrest, out of the path of the user\'s hip. A detent holds it up.',
+   self:'Lift the front of the pad and it swings back and clicks. Pull it forward to lower it.'},
+  {id:'foot', n:10, group:'Comfort', name:'Swing-away footrests',
+   what:'Footplates on hangers that pivot outward.',
+   how:'Swing aside so the feet can go to the floor and the legs can travel forward with the seat.',
+   self:'Lift each foot off with the hands if needed, then push the hanger outward. It clicks back in when swung home.'},
+  {id:'lift', n:11, group:'Seat system', name:'Gas-spring seat lift',
+   what:'Lockable gas spring under the seat deck, with two guide rods.',
+   how:'Sets the seat height so each transfer is level or slightly downhill: up before going to a lower sofa, down before coming back.',
+   self:'Squeeze the lever under the front left of the seat. Lean back to lower the seat, or lift weight off it to let it rise. Let go to lock.',
+   spec:'Seat height 46–56 cm'},
+  {id:'fwdRail', n:12, group:'Seat system', name:'Forward rails (stage 1)',
+   what:'Two ball-bearing rails along the seat deck.',
+   how:'Let the seat roll 26 cm forward until its back edge is clear of the rear wheel.',
+   self:'Push back on the grab rail. With the user aboard it takes about 25–40 N, roughly the effort of opening a heavy door.',
+   spec:'Detent every 5 cm'},
+  {id:'sideRail', n:13, group:'Seat system', name:'Side rails (stage 2)',
+   what:'Two three-stage telescoping slides on the forward carriage.',
+   how:'Extend 35 cm toward the transfer side. The middle stage travels half as far, so the rails always overlap enough to stay stiff.',
+   self:'Keep pushing on the grab rail. The seat stops by itself at full travel.',
+   spec:'Heavy-duty locking slides, pair rated well above the user weight'},
+  {id:'carriage', n:14, group:'Seat system', name:'Seat carriage and cushion',
+   what:'Pressure-relief cushion on a rigid plate, with a pull handle across the front.',
+   how:'This is the part that slides. The user stays seated on it until it reaches the sofa.',
+   self:'Hold the front handle to steady yourself while pushing or pulling on the grab rail.'},
+  {id:'pin', n:15, group:'Safety', name:'Seat lock pin and release',
+   what:'Spring-loaded steel pin in the deck with a T-handle at the front left.',
+   how:'Drops into holes in the carriage so the seat is solid while driving and at each detent. The T-handle only lifts the pin when the interlock allows it.',
+   self:'Pull the T-handle up. When you let go, the pin snaps into the next hole.'},
+  {id:'stand', n:16, group:'Safety', name:'Twin-leg support stand',
+   what:'Two legs at the front corners of the seat, joined by a torque tube, each ending in a swivel roller.',
+   how:'Puts floor contacts under the front of the seat, so the user\'s weight stays inside the chair\'s footprint while the seat is out. The lower tubes are spring-loaded: they reach the floor at any seat height and lock under load. The rollers travel with the seat.',
+   self:'Pull the lever at the front right of the seat up until it clicks; both legs swing down. Push it down to stow.',
+   spec:'Each leg rated 400 kg static'},
+  {id:'board', n:17, group:'Transfer', name:'Side guard / transfer board',
+   what:'Hinged panel on the right edge of the seat.',
+   how:'Upright, it is the side guard that keeps hips and clothes off the wheel. Flipped down, it bridges the gap to the sofa with a smooth, low-friction top.',
+   self:'Lift the latch and push the panel outward; it lands on the sofa cushion. Lift it back up after the transfer.',
+   spec:'19 × 38 cm carbon-fibre panel'},
+  {id:'interlock', n:18, group:'Safety', name:'Interlock latch and flag',
+   what:'A purely mechanical latch under the front of the deck, with a coloured flag by the left front of the frame.',
+   how:'Cables from both brakes and the stand must all be pulled before the latch frees the lock pin. The flag shows green when the seat may move and red when it is locked out.',
+   self:'Nothing to operate. Glance at the flag before pulling the release.'}
+];
+
+/* ===== geo.js: chair, sofa and floor geometry. Units are metres. X = right (sofa side), Y = up, Z = forward ===== */
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const Y_AXIS = V3(0, 1, 0);
+const PART_MATS = {};
+const PIECES = [];
+const COL = {alu:0xa9b2ba, dark:0x2b3036, tyre:0x1c1e20, steel:0xd2d7db, blue:0x2f6fd6, slate:0x3e536c,
+  rail:0x8a96a0, orange:0xe0682a, board:0xc99a55, uph:0x30363c};
+
+function mkMat(part, color, o) {
+  const m = new THREE.MeshStandardMaterial(Object.assign({color: color, roughness: .5, metalness: .15}, o || {}));
+  (PART_MATS[part] = PART_MATS[part] || []).push(m);
+  return m;
+}
+function mesh(geo, m) { const x = new THREE.Mesh(geo, m); x.castShadow = true; x.receiveShadow = true; return x; }
+function tube(a, b, r, m, seg) {
+  const d = V3().subVectors(b, a), L = d.length();
+  const t = mesh(new THREE.CylinderGeometry(r, r, L, seg || 10), m);
+  t.position.copy(a).addScaledVector(d, .5);
+  t.quaternion.setFromUnitVectors(Y_AXIS, d.normalize());
+  return t;
+}
+function poly(g, pts, r, m) {
+  const p = pts.map(q => V3(q[0], q[1], q[2]));
+  for (let i = 0; i < p.length - 1; i++) g.add(tube(p[i], p[i + 1], r, m));
+  for (let i = 1; i < p.length - 1; i++) { const s = mesh(new THREE.SphereGeometry(r, 10, 8), m); s.position.copy(p[i]); g.add(s); }
+}
+function bx(g, w, h, d, m, x, y, z) { const b = mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; }
+function ball(g, r, m, x, y, z) { const s = mesh(new THREE.SphereGeometry(r, 12, 10), m); s.position.set(x, y, z); g.add(s); return s; }
+function axleCyl(g, r, len, m, x, y, z) { const c = mesh(new THREE.CylinderGeometry(r, r, len, 16), m); c.rotation.z = Math.PI / 2; c.position.set(x, y, z); g.add(c); return c; }
+function ring(g, R, r, m, x, y, z) { const t = mesh(new THREE.TorusGeometry(R, r, 10, 48), m); t.rotation.y = Math.PI / 2; t.position.set(x, y, z); g.add(t); return t; }
+/* A piece is a movable group tagged with its part id. base + anim + explode*E gives its position each frame. */
+function piece(part, parent, pos, explode) {
+  const g = new THREE.Group();
+  g.userData = {partId: part, base: V3(pos[0], pos[1], pos[2]), anim: V3(), explode: V3(...(explode || [0, 0, 0]))};
+  g.position.copy(g.userData.base);
+  parent.add(g); PIECES.push(g);
+  return g;
+}
+
+const SEAT_TOP = .509, SOFA_TOP = .48, BOARD_LEN = .19, SOFA_SHIFT = .63;
+
+function buildChair(scene) {
+  const R = {wheels: [], brakes: [], foot: [], standLower: []};
+  const chair = new THREE.Group(); scene.add(chair); R.chair = chair;
+  const S2 = [-1, 1];
+
+  /* 1 frame */
+  const fr = piece('frame', chair, [0, 0, 0]);
+  const alu = mkMat('frame', COL.alu, {metalness: .6, roughness: .35});
+  S2.forEach(s => {
+    const x = s * .245;
+    poly(fr, [[x, .52, -.05], [x, .35, -.05], [x, .35, .44], [x, .30, .51], [x, .27, .52]], .014, alu);
+    poly(fr, [[x, .35, -.05], [x, .25, -.02], [x, .24, .40], [x, .19, .52]], .012, alu);
+    const h = mesh(new THREE.CylinderGeometry(.02, .02, .10, 12), alu); h.position.set(x, .23, .52); fr.add(h);
+  });
+  [.06, .22, .40].forEach(z => fr.add(tube(V3(-.245, .24, z), V3(.245, .24, z), .012, alu)));
+
+  /* 3 axle plates */
+  const ap = mkMat('axle', 0x5d6873, {metalness: .5, roughness: .4}), apHole = mkMat('axle', 0x16191c);
+  S2.forEach(s => {
+    const g = piece('axle', chair, [s * .262, .305, 0], [s * .08, 0, 0]);
+    bx(g, .01, .12, .16, ap, 0, 0, 0);
+    for (let k = -2; k <= 2; k++) axleCyl(g, .007, .013, apHole, 0, -.03, k * .03);
+    g.add(tube(V3(0, 0, 0), V3(s * .045, 0, 0), .01, ap));
+  });
+
+  /* 2 rear wheels */
+  const tyre = mkMat('wheels', COL.tyre, {roughness: .9}), steel = mkMat('wheels', COL.steel, {metalness: .7, roughness: .3}),
+        qr = mkMat('wheels', COL.orange);
+  S2.forEach(s => {
+    const w = piece('wheels', chair, [s * .31, .305, 0], [s * .35, 0, 0]);
+    ring(w, .289, .016, tyre, 0, 0, 0);
+    ring(w, .272, .007, steel, 0, 0, 0);
+    ring(w, .262, .008, steel, s * .035, 0, 0);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .4;
+      w.add(tube(V3(0, .272 * Math.cos(a), .272 * Math.sin(a)), V3(s * .035, .262 * Math.cos(a), .262 * Math.sin(a)), .004, steel)); }
+    for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, o = (i % 2 ? .02 : -.02);
+      w.add(tube(V3(o, .03 * Math.cos(a), .03 * Math.sin(a)), V3(0, .27 * Math.cos(a), .27 * Math.sin(a)), .0025, steel, 5)); }
+    axleCyl(w, .03, .06, steel, 0, 0, 0);
+    axleCyl(w, .012, .02, qr, s * .04, 0, 0);
+    R.wheels.push(w);
+  });
+
+  /* 4 casters */
+  const cTy = mkMat('casters', COL.tyre, {roughness: .85}), cAl = mkMat('casters', COL.alu, {metalness: .6, roughness: .35});
+  S2.forEach(s => {
+    const g = piece('casters', chair, [s * .245, 0, .52], [s * .08, 0, .25]);
+    g.add(tube(V3(0, .18, 0), V3(0, .15, 0), .01, cAl));
+    bx(g, .006, .08, .03, cAl, .026, .125, -.025); bx(g, .006, .08, .03, cAl, -.026, .125, -.025);
+    bx(g, .058, .008, .03, cAl, 0, .162, -.012);
+    ring(g, .085, .016, cTy, 0, .101, -.045);
+    axleCyl(g, .035, .03, cAl, 0, .101, -.045);
+  });
+
+  /* 5 anti-tip bars */
+  const at = piece('antitip', chair, [0, 0, 0], [0, 0, -.22]);
+  const atM = mkMat('antitip', COL.alu, {metalness: .6, roughness: .35}), atW = mkMat('antitip', COL.dark);
+  S2.forEach(s => { poly(at, [[s * .2, .24, .06], [s * .2, .22, -.10], [s * .2, .08, -.30]], .011, atM);
+    ring(at, .025, .008, atW, s * .2, .05, -.31); });
+
+  /* 6 wheel locks */
+  const bkD = mkMat('brakes', COL.dark), bkK = mkMat('brakes', COL.orange);
+  S2.forEach(s => {
+    const g = piece('brakes', chair, [s * .262, .33, .36], [s * .18, .1, 0]);
+    bx(g, .02, .03, .05, bkD, 0, 0, 0);
+    bx(g, .015, .02, .03, bkD, s * .03, -.01, -.045);
+    g.add(tube(V3(0, 0, 0), V3(0, .13, .05), .007, bkD));
+    ball(g, .02, bkK, 0, .13, .05);
+    R.brakes.push(g);
+  });
+
+  /* 7 backrest (pivot at the top of the frame stubs) */
+  const back = piece('backrest', chair, [0, .52, -.05], [0, .14, -.32]);
+  const bkA = mkMat('backrest', COL.alu, {metalness: .6, roughness: .35}), bkU = mkMat('backrest', COL.uph, {roughness: .85}),
+        bkS = mkMat('backrest', COL.orange);
+  S2.forEach(s => { poly(back, [[s * .245, 0, 0], [s * .245, .40, -.03], [s * .245, .42, -.11]], .013, bkA);
+    back.add(tube(V3(s * .245, .42, -.08), V3(s * .245, .425, -.16), .017, bkU)); });
+  bx(back, .47, .34, .025, bkU, 0, .20, -.012);
+  bx(back, .012, .08, .03, bkS, -.262, .30, -.02);
+  R.backrest = back;
+
+  /* 8 left armrest + grab rail */
+  const aL = piece('armL', chair, [0, 0, 0], [-.22, .12, 0]);
+  const aLA = mkMat('armL', COL.alu, {metalness: .6, roughness: .35}), aLU = mkMat('armL', COL.uph, {roughness: .85}),
+        aLG = mkMat('armL', COL.slate);
+  aL.add(tube(V3(-.255, .35, .02), V3(-.255, .72, .02), .012, aLA));
+  aL.add(tube(V3(-.255, .35, .30), V3(-.255, .72, .30), .012, aLA));
+  bx(aL, .06, .035, .32, aLU, -.255, .735, .16);
+  poly(aL, [[-.255, .755, .04], [-.285, .83, .08], [-.285, .83, .28], [-.255, .755, .32]], .013, aLG);
+
+  /* 9 right flip-back armrest: fixed rear post + hinged pad */
+  const aRA = mkMat('armR', COL.alu, {metalness: .6, roughness: .35}), aRU = mkMat('armR', COL.uph, {roughness: .85});
+  const aRpost = piece('armR', chair, [0, 0, 0], [.22, .12, 0]);
+  aRpost.add(tube(V3(.255, .35, .02), V3(.255, .72, .02), .012, aRA));
+  const aR = piece('armR', chair, [.255, .735, .02], [.22, .12, 0]);
+  axleCyl(aR, .014, .07, aRA, 0, 0, 0);
+  bx(aR, .06, .035, .30, aRU, 0, 0, .15);
+  R.armR = aR;
+
+  /* 10 swing-away footrests */
+  const fA = mkMat('foot', COL.alu, {metalness: .6, roughness: .35}), fP = mkMat('foot', COL.dark), fK = mkMat('foot', COL.orange);
+  S2.forEach(s => {
+    const g = piece('foot', chair, [s * .245, .34, .49], [s * .06, -.02, .28]);
+    poly(g, [[0, 0, 0], [0, -.12, .06], [0, -.24, .10]], .011, fA);
+    bx(g, .15, .012, .13, fP, -s * .08, -.25, .135);
+    bx(g, .02, .02, .025, fK, 0, -.02, .02);
+    R.foot.push(g);
+  });
+
+  /* 11 gas-spring lift: body on the frame (rod + lever ride on the deck below) */
+  const lB = mkMat('lift', COL.dark, {roughness: .4}), lS = mkMat('lift', COL.steel, {metalness: .7, roughness: .3}),
+        lK = mkMat('lift', COL.orange);
+  const lift = piece('lift', chair, [0, 0, 0]);
+  const body = mesh(new THREE.CylinderGeometry(.028, .028, .11, 16), lB); body.position.set(0, .30, .22); lift.add(body);
+  S2.forEach(s => { const sl = mesh(new THREE.CylinderGeometry(.014, .014, .10, 12), lB); sl.position.set(s * .12, .29, .22); lift.add(sl); });
+
+  /* 12 deck with forward rails (moves up/down with the lift) */
+  const deck = piece('fwdRail', chair, [0, .37, 0], [0, .12, 0]);
+  const dR = mkMat('fwdRail', COL.rail, {metalness: .55, roughness: .35}), dA = mkMat('fwdRail', COL.alu, {metalness: .6, roughness: .35});
+  S2.forEach(s => bx(deck, .03, .02, .46, dR, s * .20, 0, .26));
+  bx(deck, .37, .008, .05, dA, 0, -.004, .06); bx(deck, .37, .008, .05, dA, 0, -.004, .46);
+  R.deck = deck;
+  const rod = piece('lift', deck, [0, 0, 0]);
+  rod.add(tube(V3(0, -.01, .22), V3(0, -.10, .22), .012, lS));
+  S2.forEach(s => rod.add(tube(V3(s * .12, -.01, .22), V3(s * .12, -.11, .22), .008, lS)));
+  poly(rod, [[-.17, -.006, .44], [-.21, -.012, .49], [-.21, -.02, .52]], .007, lS);
+  ball(rod, .016, lK, -.21, -.02, .525);
+
+  /* 15 lock pin + T-handle (on the deck) */
+  const pS = mkMat('pin', COL.steel, {metalness: .7, roughness: .3}), pK = mkMat('pin', COL.orange);
+  const pin = piece('pin', deck, [-.12, 0, .47], [-.1, .08, .06]);
+  const pc = mesh(new THREE.CylinderGeometry(.008, .008, .06, 10), pS); pc.position.set(0, .02, 0); pin.add(pc);
+  pin.add(tube(V3(0, -.01, 0), V3(-.09, -.03, .05), .006, pS));
+  bx(pin, .06, .016, .022, pK, -.09, -.03, .055);
+  R.pin = pin;
+
+  /* 18 interlock latch, cables and flag (on the frame) */
+  const iD = mkMat('interlock', COL.dark), iC = mkMat('interlock', 0x4a525a);
+  const flagMat = new THREE.MeshStandardMaterial({color: 0xd23b2a, roughness: .5});
+  (PART_MATS.interlock = PART_MATS.interlock || []).push(flagMat);
+  const il = piece('interlock', chair, [0, 0, 0], [0, -.04, .24]);
+  bx(il, .09, .05, .05, iD, 0, .31, .45);
+  S2.forEach(s => poly(il, [[s * .262, .33, .36], [s * .15, .30, .42], [s * .04, .31, .45]], .003, iC));
+  poly(il, [[-.04, .31, .45], [-.2, .33, .46], [-.30, .36, .46]], .003, iC);
+  il.add(tube(V3(-.30, .34, .46), V3(-.30, .50, .46), .006, iD));
+  bx(il, .006, .045, .07, flagMat, -.30, .48, .50);
+  R.flagMat = flagMat;
+
+  /* 13 forward carriage with side rails (slides forward) + middle stage */
+  const sR = mkMat('sideRail', COL.rail, {metalness: .55, roughness: .35}), sR2 = mkMat('sideRail', 0x6f7b85, {metalness: .55, roughness: .35});
+  const fwd = piece('sideRail', deck, [0, .02, 0], [0, .12, 0]);
+  S2.forEach(s => bx(fwd, .022, .016, .40, sR2, s * .20, 0, .26));
+  bx(fwd, .46, .016, .028, sR, 0, .008, .12); bx(fwd, .46, .016, .028, sR, 0, .008, .41);
+  R.fwd = fwd;
+  const mid = piece('sideRail', fwd, [0, .016, 0], [0, .05, 0]);
+  bx(mid, .44, .01, .022, sR2, 0, 0, .12); bx(mid, .44, .01, .022, sR2, 0, 0, .41);
+  R.mid = mid;
+
+  /* 14 seat carriage + cushion + front handle (slides sideways) */
+  const cP = mkMat('carriage', COL.blue, {metalness: .3, roughness: .45}), cC = mkMat('carriage', COL.slate, {roughness: .9}),
+        cH = mkMat('carriage', COL.dark), cR = mkMat('carriage', COL.rail, {metalness: .55, roughness: .35});
+  const car = piece('carriage', fwd, [0, .03, 0], [0, .16, 0]);
+  bx(car, .44, .008, .018, cR, 0, -.006, .12); bx(car, .44, .008, .018, cR, 0, -.006, .41);
+  bx(car, .46, .014, .43, cP, 0, .007, .265);
+  bx(car, .46, .075, .43, cC, 0, .0515, .265);
+  poly(car, [[-.16, .01, .475], [-.16, .03, .50], [.16, .03, .50], [.16, .01, .475]], .009, cH);
+  R.car = car;
+
+  /* 16 twin-leg support stand (hinged under the carriage front) */
+  const stO = mkMat('stand', COL.orange, {roughness: .45}), stS = mkMat('stand', COL.steel, {metalness: .7, roughness: .3}),
+        stD = mkMat('stand', COL.dark);
+  const stand = piece('stand', car, [0, -.04, .44], [0, 0, .30]);
+  stand.add(tube(V3(-.19, 0, 0), V3(.19, 0, 0), .011, stO));
+  S2.forEach(s => {
+    bx(stand, .03, .04, .03, stD, s * .19, .02, 0);
+    stand.add(tube(V3(s * .19, 0, 0), V3(s * .19, -.18, 0), .013, stO));
+    const lo = piece('stand', stand, [s * .19, 0, 0], [0, -.05, 0]);
+    lo.add(tube(V3(0, -.15, 0), V3(0, -.32, 0), .0095, stS));
+    bx(lo, .022, .02, .022, stD, 0, -.325, 0);
+    axleCyl(lo, .03, .026, stD, 0, -.35, 0);
+    R.standLower.push(lo);
+  });
+  poly(stand, [[.20, 0, 0], [.225, .05, .04], [.225, .07, .07]], .007, stO);
+  ball(stand, .016, stD, .225, .072, .075);
+  R.stand = stand;
+
+  /* 17 side guard / transfer board (hinged on the carriage's right edge, at cushion-top height) */
+  const bdM = mkMat('board', COL.board, {roughness: .55}), bdH = mkMat('board', COL.dark), bdK = mkMat('board', COL.orange);
+  const board = piece('board', car, [.232, .089, .265], [.22, .06, 0]);
+  bx(board, .012, BOARD_LEN, .38, bdM, .006, BOARD_LEN / 2, 0);
+  const hinge = mesh(new THREE.CylinderGeometry(.008, .008, .36, 10), bdH); hinge.rotation.x = Math.PI / 2; board.add(hinge);
+  bx(board, .02, .02, .03, bdK, .012, BOARD_LEN - .02, .15);
+  R.board = board;
+
+  return R;
+}
+
+function buildSofa(scene) {
+  const g = new THREE.Group(); scene.add(g);
+  const f = new THREE.MeshStandardMaterial({color: 0xb39c82, roughness: .95}),
+        f2 = new THREE.MeshStandardMaterial({color: 0x9c8670, roughness: .95}),
+        lg = new THREE.MeshStandardMaterial({color: 0x3a3230, roughness: .6});
+  bx(g, 1.70, .26, .92, f2, 1.47, .17, .33);
+  bx(g, .84, .18, .74, f, 1.05, .39, .42); bx(g, .84, .18, .74, f, 1.89, .39, .42);
+  bx(g, 1.70, .58, .20, f2, 1.47, .59, -.03);
+  bx(g, .82, .36, .13, f, 1.05, .62, .13); bx(g, .82, .36, .13, f, 1.89, .62, .13);
+  bx(g, .18, .64, .92, f2, 2.41, .34, .33);
+  [[.66, -.10], [.66, .76], [2.46, -.10], [2.46, .76]].forEach(p => {
+    const c = mesh(new THREE.CylinderGeometry(.02, .02, .04, 10), lg); c.position.set(p[0], .02, p[1]); g.add(c); });
+  return g;
+}
+
+/* ===== anim.js: the person, their poses, the demo and fold timelines, and applying a state to the model ===== */
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const smooth = u => u * u * (3 - 2 * u);
+
+function buildPerson(parent) {
+  const shirt = new THREE.MeshStandardMaterial({color: 0x3f8a8d, roughness: .85}),
+        pants = new THREE.MeshStandardMaterial({color: 0x34406a, roughness: .85}),
+        skin = new THREE.MeshStandardMaterial({color: 0xd6a57e, roughness: .7}),
+        shoe = new THREE.MeshStandardMaterial({color: 0x26282b, roughness: .6}),
+        hair = new THREE.MeshStandardMaterial({color: 0x3a2a22, roughness: .9});
+  const root = new THREE.Group(); parent.add(root);
+  const add = (p, geo, m, x, y, z) => { const o = mesh(geo, m); o.position.set(x, y, z); p.add(o); return o; };
+  add(root, new THREE.BoxGeometry(.34, .15, .24), pants, 0, 0, -.01);
+  const spine = new THREE.Group(); spine.position.set(0, .06, -.07); root.add(spine);
+  const torso = add(spine, new THREE.CylinderGeometry(.175, .15, .46, 18), shirt, 0, .24, 0); torso.scale.z = .62;
+  add(spine, new THREE.CylinderGeometry(.045, .05, .08, 12), skin, 0, .50, 0);
+  const head = add(spine, new THREE.SphereGeometry(.1, 20, 16), skin, 0, .62, .01); head.scale.set(.9, 1.1, 1);
+  const cap = add(spine, new THREE.SphereGeometry(.104, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2.2), hair, 0, .635, -.005); cap.scale.set(.92, 1.08, 1.02);
+  const J = {root: root, spine: spine};
+  [['L', -1], ['R', 1]].forEach(([k, s]) => {
+    const sh = new THREE.Group(); sh.position.set(s * .205, .43, 0); spine.add(sh);
+    add(sh, new THREE.SphereGeometry(.05, 12, 10), shirt, 0, 0, 0);
+    add(sh, new THREE.CylinderGeometry(.048, .04, .29, 12), shirt, 0, -.145, 0);
+    const el = new THREE.Group(); el.position.y = -.29; sh.add(el);
+    add(el, new THREE.CylinderGeometry(.038, .03, .26, 12), skin, 0, -.13, 0);
+    const hd = add(el, new THREE.SphereGeometry(.042, 12, 10), skin, 0, -.29, 0); hd.scale.set(.8, 1.2, 1);
+    const hp = new THREE.Group(); hp.position.set(s * .095, 0, 0); root.add(hp);
+    const th = add(hp, new THREE.CylinderGeometry(.055, .075, .44, 12), pants, 0, 0, .22); th.rotation.x = Math.PI / 2;
+    const kn = new THREE.Group(); kn.position.z = .44; hp.add(kn);
+    add(kn, new THREE.SphereGeometry(.055, 12, 10), pants, 0, 0, 0);
+    add(kn, new THREE.CylinderGeometry(.052, .04, .42, 12), pants, 0, -.21, 0);
+    add(kn, new THREE.BoxGeometry(.095, .07, .25), shoe, 0, -.45, .06);
+    J[k] = {sh: sh, el: el, hp: hp, kn: kn};
+  });
+  return J;
+}
+
+/* Poses: sp = spine [forward lean, sideways lean (+ = toward the left)]; sh = shoulder [x, y, z]; el = elbow bend */
+const P_ = (sp, L, R) => ({sp: sp, L: {sh: L[0], el: L[1]}, R: {sh: R[0], el: R[1]}});
+const RESTL = [[-.3, 0, -.1], -.9], RESTR = [[-.3, 0, .1], -.9];
+const POSES = {
+  seat:    P_([.05, 0], RESTL, RESTR),
+  pushA:   P_([.12, 0], [[.35, 0, -.22], -.25], [[.35, 0, .22], -.25]),
+  pushB:   P_([.28, 0], [[-.45, 0, -.22], -.15], [[-.45, 0, .22], -.15]),
+  brakeR:  P_([.32, -.22], RESTL, [[-.3, 0, .28], -.1]),
+  brakeL:  P_([.32, .22], [[-.3, 0, -.28], -.1], RESTR),
+  legs:    P_([.6, 0], [[-.75, 0, -.05], -.2], [[-.75, 0, .05], -.2]),
+  armR:    P_([.08, -.08], RESTL, [[-1.0, 0, .35], -.5]),
+  liftLev: P_([.45, .12], [[-.55, 0, -.05], -.15], RESTR),
+  standLev:P_([.45, -.12], RESTL, [[-.55, 0, .05], -.15]),
+  pin:     P_([.4, .1], [[-.5, 0, -.05], -.5], RESTR),
+  slideF:  P_([.2, 0], [[.35, 0, -.25], -.1], [[-.8, 0, .05], -.4]),
+  slideS:  P_([.15, .12], [[.25, 0, -.75], -.05], [[-.8, 0, .05], -.4]),
+  board:   P_([.12, -.3], RESTL, [[-.25, 0, .65], -.25]),
+  scoot:   P_([.3, .08], [[-.05, 0, -.3], -.05], [[-.1, 0, .6], -.05]),
+  wave:    P_([-.05, 0], RESTL, [[-.2, 0, 2.5], -.7]),
+  pull:    P_([.15, .18], [[-.35, 0, -.7], -.9], [[-.8, 0, .05], -.4])
+};
+function lerpPose(a, b, t) {
+  const L = (x, y) => x + (y - x) * t, side = k => ({sh: a[k].sh.map((v, i) => L(v, b[k].sh[i])), el: L(a[k].el, b[k].el)});
+  return {sp: [L(a.sp[0], b.sp[0]), L(a.sp[1], b.sp[1])], L: side('L'), R: side('R')};
+}
+
+/* State parameters (0..1 unless noted). approach, lift, cz, cx are metres. */
+const BASE_STATE = {approach: 0, brakeL: 0, brakeR: 0, footL: 0, footR: 0, feet: 0, armR: 0, lift: 0, stand: 0, pin: 0,
+  flag: 0, cz: 0, cx: 0, board: 0, scoot: 0, back: 0, wheelsOff: 0, seatOff: 0};
+const READY_STATE = Object.assign({}, BASE_STATE, {brakeL: 1, brakeR: 1, footL: 1, footR: 1, armR: 1, lift: .01, stand: 1,
+  pin: 1, flag: 1, cz: .26, cx: .35, board: 1});
+
+const STEP_TITLES = ['Roll up beside the sofa', 'Lock both wheels', 'Footrests away, feet to the floor', 'Flip the right armrest back',
+  'Set the seat just above the sofa', 'Lower the support stand', 'Pull the seat release', 'Slide 26 cm forward, past the wheel',
+  'Slide 35 cm sideways', 'Flip the side guard down into a board', 'Scoot across onto the sofa', 'Seated on the sofa, no helper',
+  'Coming back: scoot onto the seat', 'Pull the seat home; the pin locks', 'Stow, reset and release the brakes'];
+
+const DEMO_SEGS = [
+  {d: 3, step: 0, set: {approach: 0}, osc: 3, cap: 'Roll up beside the sofa, about 10 cm away, with the right side facing it.'},
+  {d: 1.5, step: 1, pose: 'brakeR', set: {brakeR: 1}, cap: 'Push the right wheel lock forward…'},
+  {d: 1.5, step: 1, pose: 'brakeL', set: {brakeL: 1}, cap: '…then the left. Each lock also pulls a cable to the interlock.'},
+  {d: .6, step: 1, pose: 'seat'},
+  {d: 2, step: 2, pose: 'legs', set: {footL: 1, footR: 1, feet: 1}, cap: 'Swing both footrests out and put the feet on the floor.'},
+  {d: 1.5, step: 3, pose: 'armR', set: {armR: 1}, cap: 'Lift the right armrest. It swings back and clicks upright.'},
+  {d: 1.8, step: 4, pose: 'liftLev', set: {lift: .01}, cap: 'Squeeze the lift lever and let the seat rise just above the sofa cushion.'},
+  {d: 1.8, step: 5, pose: 'standLev', set: {stand: 1}, cap: 'Pull the stand lever up. Both legs swing down and their rollers meet the floor.'},
+  {d: 1.4, step: 6, pose: 'pin', set: {pin: 1, flag: 1}, cap: 'Pull the T-handle. The flag is green: brakes on, stand down, seat free to move.'},
+  {d: 3, step: 7, pose: 'slideF', set: {cz: .26}, cap: 'Push back on the left grab rail. The seat rolls 26 cm forward, clear of the wheel.'},
+  {d: 3, step: 8, pose: 'slideS', set: {cx: .35}, cap: 'Keep pushing. The seat slides 35 cm out toward the sofa; the stand rolls with it.'},
+  {d: 1.5, step: 9, pose: 'board', set: {board: 1}, cap: 'Unlatch the side guard and push it outward. It lands on the cushion as a transfer board.'},
+  {d: 4, step: 10, pose: 'scoot', set: {scoot: 1}, cap: 'Scoot across in short pushes: one hand on the seat, one reaching to the sofa.'},
+  {d: 2, step: 11, pose: 'wave', wave: true, cap: 'On the sofa. No standing, no lifting, no helper.'},
+  {d: 3.5, step: 12, pose: 'scoot', set: {scoot: 0}, cap: 'To go back, scoot along the board onto the seat. It is waiting where it was left.'},
+  {d: 1.2, step: 12, pose: 'board', set: {board: 0}, cap: 'Lift the board back up. It is the side guard again.'},
+  {d: 4, step: 13, pose: 'pull', set: {cx: 0, cz: 0}, cap: 'Pull on the grab rail. The seat rolls home and the pin snaps into place.'},
+  {d: .8, step: 13, pose: 'seat', set: {pin: 0, flag: 0}},
+  {d: 1.4, step: 14, pose: 'standLev', set: {stand: 0}, cap: 'Push the stand lever down to fold the legs away…'},
+  {d: 1.3, step: 14, pose: 'armR', set: {lift: 0, armR: 0}, cap: '…set the seat height and lower the armrest…'},
+  {d: 1.6, step: 14, pose: 'legs', set: {footL: 0, footR: 0, feet: 0}, cap: '…swing the footrests back in…'},
+  {d: 1.6, step: 14, pose: 'brakeR', set: {brakeL: 0, brakeR: 0}, cap: '…and release the wheel locks. Ready to go.'},
+  {d: 1, step: 14, pose: 'seat'}
+];
+
+const FOLD_TITLES = ['Start', 'Fold the backrest', 'Lift off the seat module', 'Pop off the wheels', 'Ready for the car', 'Unfold'];
+const FOLD_SEGS = [
+  {d: 1.4, step: 0, cap: 'Folding is done by hand from the car seat. No tools, no helper.'},
+  {d: 2.2, step: 1, set: {back: 1}, cap: 'Pull the backrest strap and fold the back down onto the seat.'},
+  {d: 2.4, step: 2, set: {seatOff: 1}, cap: 'Pull two quick pins and lift the seat module off (about 5 kg).'},
+  {d: 2.2, step: 3, set: {wheelsOff: 1}, cap: 'Press the button in each hub and slide the wheels off (1.3 kg each).'},
+  {d: 2.2, step: 4, cap: 'The heaviest piece is now the 9 kg frame. Each piece is lifted in separately.'},
+  {d: 2, step: 5, set: {wheelsOff: 0}, cap: 'To rebuild: push the wheels on until they click…'},
+  {d: 2, step: 5, set: {seatOff: 0}, cap: '…drop the seat module onto its pins…'},
+  {d: 1.8, step: 5, set: {back: 0}, cap: '…and lift the backrest until it snaps upright.'}
+];
+
+function compile(start, segs, titles) {
+  let t = 0, st = Object.assign({}, start), pose = 'seat', lastCap = '';
+  const out = segs.map(s => {
+    const b = Object.assign({}, st, s.set || {});
+    lastCap = s.cap || lastCap;
+    const o = {t0: t, t1: t + s.d, a: st, b: b, pa: pose, pb: s.pose || pose, cap: lastCap, step: s.step, osc: s.osc, wave: s.wave};
+    t += s.d; st = b; pose = o.pb; return o;
+  });
+  const steps = titles.map((title, i) => ({title: title, t: (out.find(o => o.step === i) || {t0: 0}).t0}));
+  return {segs: out, dur: t, steps: steps, count: titles.length};
+}
+const TL_DEMO = compile(Object.assign({}, BASE_STATE, {approach: -1.4}), DEMO_SEGS, STEP_TITLES);
+const TL_FOLD = compile(BASE_STATE, FOLD_SEGS, FOLD_TITLES);
+
+function sampleTL(tl, t) {
+  const s = tl.segs.find(x => t < x.t1) || tl.segs[tl.segs.length - 1];
+  const u = clamp((t - s.t0) / (s.t1 - s.t0), 0, 1), e = smooth(u), S = {};
+  for (const k in s.b) S[k] = s.a[k] + (s.b[k] - s.a[k]) * e;
+  if (s.osc) S.approach = s.a.approach + (s.b.approach - s.a.approach) * u;
+  let pose = lerpPose(POSES[s.pa], POSES[s.pb], e);
+  if (s.osc) pose = lerpPose(POSES.pushA, POSES.pushB, .5 - .5 * Math.cos(u * Math.PI * 2 * s.osc));
+  if (s.wave) pose.R.el += Math.sin(t * 9) * .35;
+  return {S: S, pose: pose, seg: s};
+}
+
+/* Drive every moving part (and the person) from one state */
+function applyState(R, P, S, pose) {
+  R.chair.position.z = S.approach;
+  const spin = S.approach / .305;
+  R.wheels.forEach((w, i) => { w.rotation.x = spin; w.userData.anim.x = (i ? 1 : -1) * .45 * S.wheelsOff; });
+  R.brakes[0].rotation.x = -.35 + .8 * S.brakeL; R.brakes[1].rotation.x = -.35 + .8 * S.brakeR;
+  R.foot[0].rotation.y = -1.5 * S.footL; R.foot[1].rotation.y = 1.5 * S.footR;
+  R.armR.rotation.x = -1.75 * S.armR;
+  R.backrest.rotation.x = 1.45 * S.back;
+  R.deck.userData.anim.set(-.8 * S.seatOff, S.lift + .42 * S.seatOff, 0);
+  R.fwd.userData.anim.z = S.cz;
+  R.mid.userData.anim.x = S.cx / 2;
+  R.car.userData.anim.x = S.cx;
+  R.stand.rotation.x = (1 - S.stand) * Math.PI / 2;
+  R.standLower.forEach(l => { l.userData.anim.y = -S.lift * S.stand; });
+  R.pin.userData.anim.y = .03 * S.pin;
+  R.flagMat.color.setRGB(.82 + (.18 - .82) * S.flag, .23 + (.62 - .23) * S.flag, .16 + (.34 - .16) * S.flag);
+  const drop = SEAT_TOP + S.lift - SOFA_TOP, delta = Math.asin(clamp(drop / BOARD_LEN, 0, .6));
+  R.board.rotation.z = -(Math.PI / 2 + delta) * S.board;
+
+  if (!P) return;
+  /* person: rides on the carriage, then scoots in three short pushes to the sofa */
+  const hipSeat = SEAT_TOP + S.lift + .07, hipSofa = SOFA_TOP + .045;
+  const k = clamp(S.scoot, 0, 1), kk = Math.min(k * 3, 2.9999), i = Math.floor(kk), f = clamp((kk - i) * 1.4, 0, 1);
+  const prog = k >= 1 ? 1 : (i + smooth(f)) / 3, hop = (k > 0 && k < 1) ? .022 * Math.sin(Math.PI * f) : 0;
+  P.root.position.set(S.cx + SOFA_SHIFT * prog, hipSeat + (hipSofa - hipSeat) * prog + hop, .18 + S.cz);
+  P.spine.rotation.set(pose.sp[0], 0, pose.sp[1]);
+  const a = S.feet * Math.asin(clamp((P.root.position.y - .485) / .44, 0, .7));
+  ['L', 'R'].forEach(s => {
+    const j = P[s], q = pose[s];
+    j.sh.rotation.set(q.sh[0], q.sh[1], q.sh[2]);
+    j.el.rotation.x = q.el;
+    j.hp.rotation.x = a; j.kn.rotation.x = -a;
+  });
+}
+
+/* ===== app.js: renderer, orbit camera, picking, number tags and page controls ===== */
+(function () {
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), canvas = $('c'), loading = $('loading');
+  if (!window.THREE) { loading.textContent = 'The 3D library did not load. Check the connection and reload the page.'; return; }
+
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({canvas: canvas, antialias: true}); }
+  catch (e) { loading.textContent = 'This browser could not start 3D graphics (WebGL is off or unsupported).'; return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(36, 1.6, .05, 60);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f94, .75));
+  const sun = new THREE.DirectionalLight(0xffffff, .75);
+  sun.position.set(2.2, 4, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, {left: -2.5, right: 3, top: 3, bottom: -2.5, near: .5, far: 12}); sun.shadow.bias = -.0005;
+  scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, .25); fill.position.set(-3, 2, -2); scene.add(fill);
+  const floorMat = new THREE.MeshStandardMaterial({color: 0xd5dbde, roughness: 1});
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), floorMat);
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  let grid = null;
+
+  const R = buildChair(scene);
+  buildSofa(scene);
+  const P = buildPerson(R.chair);
+
+  function readTheme() {
+    const cs = getComputedStyle(document.documentElement), get = n => cs.getPropertyValue(n).trim() || '#888888';
+    scene.background = new THREE.Color(get('--stage'));
+    floorMat.color.set(get('--floor'));
+    if (grid) scene.remove(grid);
+    grid = new THREE.GridHelper(14, 56, get('--grid'), get('--grid'));
+    grid.position.y = .001; grid.material.transparent = true; grid.material.opacity = .5; scene.add(grid);
+  }
+  readTheme();
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readTheme); } catch (e) {}
+  new MutationObserver(readTheme).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+
+  /* ---------- orbit camera ---------- */
+  const VIEWS = {
+    explore: {target: V3(.12, .45, .2), r: 2.55, th: .78, ph: 1.12},
+    demo: {target: V3(.55, .5, .05), r: 3.6, th: .62, ph: 1.12},
+    fold: {target: V3(-.1, .42, .15), r: 2.9, th: .9, ph: 1.08}
+  };
+  const orbit = {target: VIEWS.explore.target.clone(), r: VIEWS.explore.r, th: VIEWS.explore.th, ph: VIEWS.explore.ph, goal: null};
+  function goView(v) { orbit.goal = {target: v.target.clone(), r: v.r, th: v.th, ph: v.ph}; }
+  function placeCam() {
+    const o = orbit, sp = Math.sin(o.ph);
+    camera.position.set(o.target.x + o.r * sp * Math.sin(o.th), o.target.y + o.r * Math.cos(o.ph), o.target.z + o.r * sp * Math.cos(o.th));
+    camera.lookAt(o.target);
+  }
+  const ptrs = new Map(); let downAt = null, moved = false, pinch = 0;
+  const pdist = () => { const a = [...ptrs.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    downAt = {x: e.clientX, y: e.clientY}; moved = false; orbit.goal = null; $('hint').hidden = true;
+    if (ptrs.size === 2) pinch = pdist();
+  });
+  canvas.addEventListener('pointermove', e => {
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) moved = true;
+    if (ptrs.size === 1) { orbit.th -= dx * .006; orbit.ph = clamp(orbit.ph - dy * .006, .2, 1.5); }
+    else if (ptrs.size === 2) { const d = pdist(); if (pinch > 0 && d > 0) orbit.r = clamp(orbit.r * pinch / d, .9, 7); pinch = d; moved = true; }
+  });
+  const up = e => { const was = ptrs.has(e.pointerId); ptrs.delete(e.pointerId); if (was && !moved && ptrs.size === 0 && e.type === 'pointerup') pick(e); };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('wheel', e => { e.preventDefault(); orbit.goal = null; orbit.r = clamp(orbit.r * Math.exp(e.deltaY * .0012), .9, 7); }, {passive: false});
+
+  /* ---------- picking and selection ---------- */
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let sel = null;
+  function pick(e) {
+    if (mode !== 'explore') return;
+    const r = canvas.getBoundingClientRect();
+    ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    for (const h of ray.intersectObjects(R.chair.children, true)) {
+      let o = h.object; while (o && !(o.userData && o.userData.partId)) o = o.parent;
+      if (o) { select(o.userData.partId === sel ? null : o.userData.partId); return; }
+    }
+    select(null);
+  }
+  /* a piece's own meshes only, not the pieces nested inside it */
+  const ownBox = (p, b) => p.children.forEach(c => { if (!(c.userData && c.userData.partId)) b.expandByObject(c); });
+  const partBox = id => { const b = new THREE.Box3(); PIECES.forEach(p => { if (p.userData.partId === id) ownBox(p, b); }); return b; };
+  function select(id, focus) {
+    sel = id;
+    for (const k in PART_MATS) PART_MATS[k].forEach(m => { m.emissive.setHex(k === id ? 0x2f6fd6 : 0); m.emissiveIntensity = k === id ? .5 : 0; });
+    renderInfo(id);
+    document.querySelectorAll('#plist button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+    tagEls.forEach(t => t.classList.toggle('sel', t.dataset.id === id));
+    if (id && focus) { const c = partBox(id).getCenter(V3()); goView({target: c, r: Math.min(orbit.r, 2.0), th: orbit.th, ph: orbit.ph}); }
+  }
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  function renderInfo(id) {
+    const p = PARTS.find(x => x.id === id), el = $('info');
+    if (!p) {
+      el.innerHTML = '<div class="info-head"><span class="pill">?</span><div><h2>Pick a part</h2><span class="grp">18 parts · all mechanical</span></div></div>' +
+        '<p>Tap a part on the model, a number tag, or a name in the list. Use <strong>Pull apart</strong> to separate the layers of the seat system, and <strong>Ready to transfer</strong> to see every mechanism deployed.</p>' +
+        '<p class="fine">Orange marks the parts the user handles or that keep them safe: levers, knobs, the stand and the lock pin. Blue is the seat plate that slides.</p>';
+      return;
+    }
+    el.innerHTML = '<div class="info-head"><span class="pill">' + p.n + '</span><div><h2>' + esc(p.name) + '</h2><span class="grp">' + esc(p.group) + '</span></div></div>' +
+      '<dl><div><dt>What it is</dt><dd>' + esc(p.what) + '</dd></div><div><dt>How it works</dt><dd>' + esc(p.how) + '</dd></div>' +
+      '<div><dt>Doing it yourself</dt><dd class="self">' + esc(p.self) + '</dd></div>' +
+      (p.spec ? '<div><dt>Spec</dt><dd class="spec">' + esc(p.spec) + '</dd></div>' : '') + '</dl>';
+  }
+
+  /* parts list, grouped */
+  const plist = $('plist'); plist.innerHTML = '<h2>Parts</h2>';
+  [...new Set(PARTS.map(p => p.group))].forEach(g => {
+    const wrap = document.createElement('div'); wrap.innerHTML = '<h3>' + esc(g) + '</h3>';
+    const row = document.createElement('div'); row.className = 'row';
+    PARTS.filter(p => p.group === g).forEach(p => {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.id = p.id; b.setAttribute('aria-pressed', 'false');
+      b.innerHTML = '<span class="k">' + p.n + '</span><span>' + esc(p.name) + '</span>';
+      b.addEventListener('click', () => { if (mode !== 'explore') setMode('explore'); select(sel === p.id ? null : p.id, true); });
+      row.appendChild(b);
+    });
+    wrap.appendChild(row); plist.appendChild(wrap);
+  });
+
+  /* number tags */
+  const tagsEl = $('tags'), tagEls = PARTS.map(p => {
+    const t = document.createElement('button'); t.type = 'button'; t.className = 'tag'; t.dataset.id = p.id; t.textContent = p.n;
+    t.setAttribute('aria-label', p.n + ': ' + p.name); t.title = p.name;
+    t.addEventListener('click', () => select(sel === p.id ? null : p.id));
+    tagsEl.appendChild(t); return t;
+  });
+  const tmpBox = new THREE.Box3(), tmpV = V3();
+  function updateTags(w, h) {
+    const show = mode === 'explore' && $('show-tags').checked;
+    tagsEl.hidden = !show; if (!show) return;
+    const pos = PARTS.map(p => {
+      tmpBox.makeEmpty(); PIECES.forEach(q => { if (q.userData.partId === p.id) ownBox(q, tmpBox); });
+      tmpBox.getCenter(tmpV).project(camera);
+      return {x: (tmpV.x * .5 + .5) * w, y: (-tmpV.y * .5 + .5) * h, vis: tmpV.z < 1};
+    });
+    for (let it = 0; it < 3; it++) for (let i = 0; i < pos.length; i++) for (let j = 0; j < i; j++) {
+      const dx = pos[i].x - pos[j].x, dy = pos[i].y - pos[j].y, d = Math.hypot(dx, dy);
+      if (d < 26) { const push = (26 - d) / 2, ux = d ? dx / d : 0, uy = d ? dy / d : 1;
+        pos[i].x += ux * push; pos[i].y += uy * push; pos[j].x -= ux * push; pos[j].y -= uy * push; }
+    }
+    tagEls.forEach((t, i) => { const q = pos[i];
+      t.style.transform = 'translate(' + clamp(q.x, 12, w - 12).toFixed(1) + 'px,' + clamp(q.y, 12, h - 12).toFixed(1) + 'px)';
+      t.style.visibility = q.vis ? 'visible' : 'hidden'; });
+  }
+
+  /* ---------- modes, explore state, playback ---------- */
+  let mode = 'explore', playing = false, t = 0, TL = null, E = 0, Egoal = null, lastStep = -1;
+  let exState = Object.assign({}, BASE_STATE), exFrom = exState, exTo = exState, exT0 = -1;
+  const stepsEl = $('steps');
+  function buildSteps() {
+    stepsEl.innerHTML = '';
+    TL_DEMO.steps.forEach((s, i) => {
+      const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button';
+      b.innerHTML = '<span class="k">' + (i + 1) + '</span><span>' + esc(s.title) + '</span>';
+      b.addEventListener('click', () => { setMode('demo'); t = s.t; playing = true; syncPlay(); stage.scrollIntoView({behavior: 'smooth', block: 'center'}); });
+      li.appendChild(b); stepsEl.appendChild(li);
+    });
+  }
+  buildSteps();
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === m)));
+    $('ctl-explore').hidden = m !== 'explore'; $('ctl-play').hidden = m === 'explore'; $('caption').hidden = m === 'explore';
+    P.root.visible = m === 'demo';
+    if (m !== 'explore') { TL = m === 'demo' ? TL_DEMO : TL_FOLD; t = 0; playing = false; E = 0; Egoal = null; $('explode').value = 0; select(null); lastStep = -1; }
+    else { TL = null; playing = false; }
+    syncPlay(); goView(VIEWS[m]);
+  }
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  function syncPlay() {
+    const b = $('btn-play'); b.textContent = playing ? 'Pause' : (TL && t >= TL.dur - .01 ? 'Replay' : 'Play');
+    if (TL) { $('scrub').value = Math.round(t / TL.dur * 1000); $('time').textContent = fmt(t) + ' / ' + fmt(TL.dur); }
+  }
+  $('btn-play').addEventListener('click', () => { if (!TL) return; if (!playing && t >= TL.dur - .01) t = 0; playing = !playing; syncPlay(); });
+  $('scrub').addEventListener('input', e => { if (!TL) return; t = e.target.value / 1000 * TL.dur; playing = false; syncPlay(); });
+  $('explode').addEventListener('input', e => { E = +e.target.value; Egoal = null; $('btn-explode').textContent = E > .5 ? 'Put together' : 'Pull apart'; });
+  $('btn-explode').addEventListener('click', () => { Egoal = E > .5 ? 0 : 1; $('btn-explode').textContent = Egoal ? 'Put together' : 'Pull apart'; });
+  function setExplore(target, which) {
+    exFrom = Object.assign({}, exState); exTo = target; exT0 = performance.now();
+    $('pose-drive').setAttribute('aria-pressed', String(which === 'drive')); $('pose-transfer').setAttribute('aria-pressed', String(which !== 'drive'));
+  }
+  $('pose-drive').addEventListener('click', () => setExplore(BASE_STATE, 'drive'));
+  $('pose-transfer').addEventListener('click', () => setExplore(READY_STATE, 'ready'));
+  $('show-tags').addEventListener('change', () => {});
+  $('btn-reset').addEventListener('click', () => goView(VIEWS.explore));
+  $('btn-reset2').addEventListener('click', () => goView(VIEWS[mode]));
+
+  /* ---------- size and main loop ---------- */
+  let W = 1, H = 1;
+  function resize() { W = stage.clientWidth || 1; H = stage.clientHeight || 1; renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); }
+  new ResizeObserver(resize).observe(stage); resize();
+
+  renderInfo(null);
+  let prev = performance.now(), first = true;
+  function frame(now) {
+    const dt = Math.min(.05, (now - prev) / 1000); prev = now;
+    let S, pose = POSES.seat;
+    if (mode === 'explore') {
+      if (exT0 >= 0) {
+        const u = clamp((now - exT0) / 1600, 0, 1), e = smooth(u);
+        exState = {}; for (const k in exTo) exState[k] = exFrom[k] + (exTo[k] - exFrom[k]) * e;
+        if (u >= 1) exT0 = -1;
+      }
+      S = exState;
+      if (Egoal !== null) { E += (Egoal - E) * (1 - Math.exp(-dt * 5)); if (Math.abs(Egoal - E) < .002) { E = Egoal; Egoal = null; } $('explode').value = E; }
+    } else {
+      if (playing) { t += dt; if (t >= TL.dur) { t = TL.dur; playing = false; } syncPlay(); }
+      const smp = sampleTL(TL, t); S = smp.S; pose = smp.pose;
+      if (smp.seg.step !== lastStep || $('cap-c').textContent !== smp.seg.cap) {
+        lastStep = smp.seg.step;
+        $('cap-n').textContent = (mode === 'demo' ? 'STEP ' : 'FOLD ') + (smp.seg.step + 1) + ' / ' + TL.count;
+        $('cap-c').textContent = smp.seg.cap;
+        if (mode === 'demo') stepsEl.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === smp.seg.step));
+      }
+    }
+    applyState(R, mode === 'demo' ? P : null, S, pose);
+    PIECES.forEach(p => p.position.copy(p.userData.base).add(p.userData.anim).addScaledVector(p.userData.explode, E));
+    if (orbit.goal) {
+      const g = orbit.goal, k = 1 - Math.exp(-dt * 4);
+      orbit.target.lerp(g.target, k); orbit.r += (g.r - orbit.r) * k; orbit.th += (g.th - orbit.th) * k; orbit.ph += (g.ph - orbit.ph) * k;
+      if (Math.abs(g.r - orbit.r) < .002 && orbit.target.distanceTo(g.target) < .002) orbit.goal = null;
+    }
+    placeCam();
+    renderer.render(scene, camera);
+    updateTags(W, H);
+    if (first) { first = false; loading.hidden = true; }
+    requestAnimationFrame(frame);
+  }
+  setMode('explore');
+  requestAnimationFrame(frame);
+})();
+
+</script>
+</body>
+</html>
