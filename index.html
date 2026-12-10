@@ -173,9 +173,9 @@ td.v{font-family:var(--mono);font-size:.9rem;font-variant-numeric:tabular-nums;w
       <tr><td>Rear wheels / casters</td><td class="v">24 in / 8 in</td><td>Quick-release rear wheels</td></tr>
       <tr><td>Overall width × length</td><td class="v">68 × 100 cm</td><td>Fits a standard 76 cm (30 in) doorway</td></tr>
       <tr><td>Seat travel</td><td class="v">26 cm fwd + 35 cm side</td><td>Detent every 5 cm</td></tr>
-      <tr><td>Force to slide the seat</td><td class="v">≈ 25–40 N</td><td>About 2.5–4 kg of push, with the user on it</td></tr>
-      <tr><td>User weight rating (target)</td><td class="v">136 kg (300 lb)</td><td>Must be proven by ISO 7176-8 strength tests</td></tr>
-      <tr><td>Chair weight (estimate)</td><td class="v">≈ 17 kg</td><td>Frame 9 kg + seat module 5 kg + wheels 2 × 1.3 kg, lifted separately</td></tr>
+      <tr><td>Force to slide the seat</td><td class="v">≈ 25–40 N</td><td>About 5.5–9 lb of push, with the user on it</td></tr>
+      <tr><td>User weight rating (target)</td><td class="v">300 lb</td><td>Must be proven by ISO 7176-8 strength tests</td></tr>
+      <tr><td>Chair weight (estimate)</td><td class="v">≈ 37 lb</td><td>Frame 20 lb + seat module 11 lb + wheels 2 × 2.9 lb, lifted separately</td></tr>
     </tbody>
   </table></div>
   <p class="fine">Concept model for discussion. The shapes are simplified and the figures are design targets, not test results. Stability (ISO 7176-1) and strength (ISO 7176-8) testing come before any prototype is used by a person.</p>
@@ -190,12 +190,12 @@ const PARTS = [
    what:'Welded aluminium side frames joined by three crossbars. It is rigid rather than an X-brace folding frame, because the sliding seat needs a base that does not flex.',
    how:'Carries the seat lift, casters, axle plates, armrests and backrest. Everything that moves during a transfer rides on top of it.',
    self:'Nothing to operate. For the car, the backrest folds and the seat module and wheels lift off (see "Fold for the car").',
-   spec:'7005 aluminium · about 9 kg with backrest and armrests'},
+   spec:'7005 aluminium · about 20 lb with backrest and armrests'},
   {id:'wheels', n:2, group:'Chassis', name:'Quick-release rear wheels',
    what:'24 in (61 cm) wheels with hand rims and push-button axles.',
    how:'The user drives by pushing the hand rims. Pressing the button in the hub frees the axle so the wheel slides straight off.',
    self:'From the car seat: press the hub button and pull. To refit, push the axle in until it clicks. No tools.',
-   spec:'24 × 1 in tyres · about 1.3 kg each'},
+   spec:'24 × 1 in tyres · about 2.9 lb each'},
   {id:'axle', n:3, group:'Chassis', name:'Adjustable axle plates',
    what:'Plates with a row of holes that set where the rear axle sits.',
    how:'The axle is set 5 cm behind the back edge of the seat. The seat then only has to slide 26 cm forward to clear the wheel instead of about 31 cm.',
@@ -257,7 +257,7 @@ const PARTS = [
    what:'Two legs at the front corners of the seat, joined by a torque tube, each ending in a swivel roller.',
    how:'Puts floor contacts under the front of the seat, so the user\'s weight stays inside the chair\'s footprint while the seat is out. The lower tubes are spring-loaded: they reach the floor at any seat height and lock under load. The rollers travel with the seat.',
    self:'Pull the lever at the front right of the seat up until it clicks; both legs swing down. Push it down to stow.',
-   spec:'Each leg rated 400 kg static'},
+   spec:'Each leg rated 880 lb static'},
   {id:'board', n:17, group:'Transfer', name:'Side guard / transfer board',
    what:'Hinged panel on the right edge of the seat.',
    how:'Upright, it is the side guard that keeps hips and clothes off the wheel. Flipped down, it bridges the gap to the sofa with a smooth, low-friction top.',
@@ -625,9 +625,9 @@ const FOLD_TITLES = ['Start', 'Fold the backrest', 'Lift off the seat module', '
 const FOLD_SEGS = [
   {d: 1.4, step: 0, cap: 'Folding is done by hand from the car seat. No tools, no helper.'},
   {d: 2.2, step: 1, set: {back: 1}, cap: 'Pull the backrest strap and fold the back down onto the seat.'},
-  {d: 2.4, step: 2, set: {seatOff: 1}, cap: 'Pull two quick pins and lift the seat module off (about 5 kg).'},
-  {d: 2.2, step: 3, set: {wheelsOff: 1}, cap: 'Press the button in each hub and slide the wheels off (1.3 kg each).'},
-  {d: 2.2, step: 4, cap: 'The heaviest piece is now the 9 kg frame. Each piece is lifted in separately.'},
+  {d: 2.4, step: 2, set: {seatOff: 1}, cap: 'Pull two quick pins and lift the seat module off (about 11 lb).'},
+  {d: 2.2, step: 3, set: {wheelsOff: 1}, cap: 'Press the button in each hub and slide the wheels off (2.9 lb each).'},
+  {d: 2.2, step: 4, cap: 'The heaviest piece is now the 20 lb frame. Each piece is lifted in separately.'},
   {d: 2, step: 5, set: {wheelsOff: 0}, cap: 'To rebuild: push the wheels on until they click…'},
   {d: 2, step: 5, set: {seatOff: 0}, cap: '…drop the seat module onto its pins…'},
   {d: 1.8, step: 5, set: {back: 0}, cap: '…and lift the backrest until it snaps upright.'}
